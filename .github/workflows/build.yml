@@ -8,7 +8,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -q aegis-clean.zip -d project
+        run: |
+          ZIP=$(find . -name "aegis-clean.zip" -not -path "./project/*" | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "aegis-clean.zip repo me nahi mili. Files in repo:"
+            ls -R | head -50
+            exit 1
+          fi
+          echo "Using $ZIP"
+          unzip -q "$ZIP" -d project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
