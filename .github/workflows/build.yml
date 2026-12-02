@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip project
         run: |
-          ZIP=$(find . -name "aegis-clean.zip" -not -path "./project/*" | head -n 1)
+          ZIP=$(find . -name "aegis-clean*.zip" -not -path "./project/*" | head -n 1)
           if [ -z "$ZIP" ]; then
             echo "aegis-clean.zip repo me nahi mili. Files in repo:"
             ls -R | head -50
@@ -26,7 +26,17 @@ jobs:
           gradle-version: 9.3.1
       - name: Build debug APK
         working-directory: project
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set +e
+          gradle assembleDebug --console=plain > build.log 2>&1
+          CODE=$?
+          if [ $CODE -ne 0 ]; then
+            echo ""
+            echo "=========== ERRORS (sirf ye screenshot bhejo) ==========="
+            grep -E "^e: |What went wrong|error:|Execution failed" -A3 build.log | head -60
+            echo "=========================================================="
+          fi
+          exit $CODE
       - uses: actions/upload-artifact@v4
         with:
           name: aegis-debug-apk
