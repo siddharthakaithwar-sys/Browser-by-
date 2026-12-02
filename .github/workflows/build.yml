@@ -2,6 +2,10 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,7 +41,22 @@ jobs:
             echo "=========================================================="
           fi
           exit $CODE
+      - name: Name the APK after its version
+        id: ver
+        run: |
+          NAME=$(grep -E 'versionName' project/app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          cp project/app/build/outputs/apk/debug/app-debug.apk "Aegis-Browser-v$NAME.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: aegis-debug-apk
-          path: project/app/build/outputs/apk/debug/*.apk
+          path: Aegis-Browser-v${{ steps.ver.outputs.name }}.apk
+      # A release with a higher version tag is what tells installed apps that an update exists.
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: Aegis Browser Beta ${{ steps.ver.outputs.name }}
+          body_path: project/RELEASE_NOTES.md
+          files: Aegis-Browser-v${{ steps.ver.outputs.name }}.apk
+          make_latest: true
